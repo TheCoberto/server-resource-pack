@@ -253,16 +253,18 @@ Save-Moon "$fout\assets\minecraft\textures\environment" Grid                    
 
 
 # ---------- Bedrock pack for Geyser ----------
-# Only drinks and the Mug: they're simple items. Bows, arrows, the bomb, booties and machine blocks
-# stay vanilla-looking for Bedrock players, because Bedrock custom items can't shoot, be used as
-# ammo, be worn or place blocks the way the Java items do.
+# Drinks and the Mug, plus the three machines. Bows, arrows, the bomb and booties stay vanilla-looking
+# for Bedrock players, because Bedrock custom items can't shoot, be used as ammo or be worn the way the
+# Java items do. The machines (Soda Vending Machine, Beverage Fountain, Slot Machine) are mapped so the
+# GeyserDisplayEntity extension can show their placed look (an item display) as a 3D block; the
+# trade-off is that Bedrock players can't place those items themselves (staff place machines).
 $bout = Join-Path $root 'build\bedrock'
 if (Test-Path $bout) { Remove-Item $bout -Recurse -Force }
 Write-Json "$bout\manifest.json" @{
     format_version = 2
     header         = @{ name = "Coberto's Server Pack"; description = 'Drinks for Geyser players'; uuid = '8f4c2a6e-3b1d-4e7a-9c55-2d6b1f0a7e31'
-        version = @(1, 4, 0); min_engine_version = @(1, 21, 0) }
-    modules        = @(@{ type = 'resources'; uuid = 'c7a19e52-6f0b-4d38-8e21-5b9d3c4f6a08'; version = @(1, 4, 0) })
+        version = @(1, 5, 0); min_engine_version = @(1, 21, 0) }
+    modules        = @(@{ type = 'resources'; uuid = 'c7a19e52-6f0b-4d38-8e21-5b9d3c4f6a08'; version = @(1, 5, 0) })
 }
 $tex = [ordered]@{}
 # Music Selector sounds for Bedrock: Geyser sends coberto.music.<id>; Bedrock plays its own copy of the file.
@@ -288,6 +290,47 @@ foreach ($n in @($drinks) + 'mug') {
     Copy-Item -LiteralPath $textures["item/$n"] (New-Item -ItemType Directory -Force "$bout\textures\items").FullName
     $tex["coberto.$n"] = @{ textures = "textures/items/$n" }
 }
+# Machines: one 64x16 texture per machine (front, side, top, bottom), a 16-pixel cube with those
+# faces, and an attachable so the item draws as that cube wherever it's held, which is how
+# GeyserDisplayEntity shows the item display that gives a placed machine its look.
+Add-Type -AssemblyName System.Drawing
+$machines = [ordered]@{
+    vending_machine   = @{ cmd = 4202; base = 'minecraft:iron_block'; label = 'Soda Vending Machine'; bottom = 'top' }
+    beverage_fountain = @{ cmd = 4203; base = 'minecraft:quartz_pillar'; label = 'Beverage Fountain'; bottom = 'top' }
+    slot_machine      = @{ cmd = 4401; base = 'minecraft:red_glazed_terracotta'; label = 'Slot Machine'; bottom = 'bottom' }
+}
+$machineDefs = @{}
+foreach ($m in $machines.Keys) {
+    $info = $machines[$m]
+    $sheet = New-Object System.Drawing.Bitmap 64, 16
+    $g = [System.Drawing.Graphics]::FromImage($sheet)
+    $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::NearestNeighbor
+    $i = 0
+    foreach ($face in 'front', 'side', 'top', $info.bottom) {
+        $img = [System.Drawing.Image]::FromFile($textures["block/${m}_$face"])
+        $g.DrawImage($img, (New-Object System.Drawing.Rectangle ($i * 16), 0, 16, 16))
+        $img.Dispose(); $i++
+    }
+    $g.Dispose()
+    New-Item -ItemType Directory -Force "$bout\textures\entity\coberto" | Out-Null
+    $sheet.Save("$bout\textures\entity\coberto\$m.png", [System.Drawing.Imaging.ImageFormat]::Png); $sheet.Dispose()
+    Copy-Item -LiteralPath $textures["block/${m}_front"] "$bout\textures\items\$m.png"
+    $tex["coberto.$m"] = @{ textures = "textures/items/$m" }
+    $uv = { param($n) @{ uv = @(($n * 16), 0); uv_size = @(16, 16) } }
+    Write-Json "$bout\models\entity\coberto_$m.geo.json" @{ format_version = '1.16.0'; 'minecraft:geometry' = @(@{
+                description = @{ identifier = "geometry.coberto.$m"; texture_width = 64; texture_height = 16
+                    visible_bounds_width = 3; visible_bounds_height = 3; visible_bounds_offset = @(0, 0.5, 0) }
+                bones = @(@{ name = 'machine'; pivot = @(0, 8, 0); binding = 'q.item_slot_to_bone_name(c.item_slot)'
+                        cubes = @(@{ origin = @(-8, 0, -8); size = @(16, 16, 16)
+                                uv = @{ north = (& $uv 0); east = (& $uv 1); south = (& $uv 1); west = (& $uv 1); up = (& $uv 2); down = (& $uv 3) } }) })
+            }) }
+    Write-Json "$bout\attachables\$m.json" @{ format_version = '1.10.0'; 'minecraft:attachable' = @{ description = @{
+                identifier = "coberto:$m"; materials = @{ default = 'entity_alphatest'; enchanted = 'entity_alphatest_glint' }
+                textures = @{ default = "textures/entity/coberto/$m"; enchanted = 'textures/misc/enchanted_item_glint' }
+                geometry = @{ default = "geometry.coberto.$m" }; render_controllers = @('controller.render.item_default') } } }
+    $machineDefs[$info.base] = @(@{ type = 'legacy'; custom_model_data = $info.cmd; bedrock_identifier = "coberto:$m"; display_name = $info.label
+            bedrock_options = @{ icon = "coberto.$m"; creative_category = 'none' } })
+}
 Write-Json "$bout\textures\item_texture.json" @{ resource_pack_name = 'coberto'; texture_name = 'atlas.items'; texture_data = $tex }
 
 $potionDefs = for ($i = 0; $i -lt $drinkIds.Count; $i++) {
@@ -303,6 +346,7 @@ $mappings = @{ format_version = 2; items = @{
                 bedrock_options = @{ icon = 'coberto.mug'; creative_category = 'none' } })
     }
 }
+foreach ($k in $machineDefs.Keys) { $mappings.items[$k] = $machineDefs[$k] }
 
 
 
