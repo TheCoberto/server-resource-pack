@@ -263,8 +263,8 @@ if (Test-Path $bout) { Remove-Item $bout -Recurse -Force }
 Write-Json "$bout\manifest.json" @{
     format_version = 2
     header         = @{ name = "Coberto's Server Pack"; description = 'Drinks for Geyser players'; uuid = '8f4c2a6e-3b1d-4e7a-9c55-2d6b1f0a7e31'
-        version = @(1, 5, 0); min_engine_version = @(1, 21, 0) }
-    modules        = @(@{ type = 'resources'; uuid = 'c7a19e52-6f0b-4d38-8e21-5b9d3c4f6a08'; version = @(1, 5, 0) })
+        version = @(1, 5, 1); min_engine_version = @(1, 21, 0) }
+    modules        = @(@{ type = 'resources'; uuid = 'c7a19e52-6f0b-4d38-8e21-5b9d3c4f6a08'; version = @(1, 5, 1) })
 }
 $tex = [ordered]@{}
 # Music Selector sounds for Bedrock: Geyser sends coberto.music.<id>; Bedrock plays its own copy of the file.
@@ -291,7 +291,8 @@ foreach ($n in @($drinks) + 'mug') {
     $tex["coberto.$n"] = @{ textures = "textures/items/$n" }
 }
 # Machines: one 64x16 texture per machine (front, side, top, bottom), a 16-pixel cube with those
-# faces, and an attachable so the item draws as that cube wherever it's held, which is how
+# faces (inflated half a pixel so it never z-fights with the block under it; Bedrock ignores the
+# display's Java scale), and an attachable so the item draws as that cube wherever it's held, which is how
 # GeyserDisplayEntity shows the item display that gives a placed machine its look.
 Add-Type -AssemblyName System.Drawing
 $machines = [ordered]@{
@@ -321,7 +322,7 @@ foreach ($m in $machines.Keys) {
                 description = @{ identifier = "geometry.coberto.$m"; texture_width = 64; texture_height = 16
                     visible_bounds_width = 3; visible_bounds_height = 3; visible_bounds_offset = @(0, 0.5, 0) }
                 bones = @(@{ name = 'machine'; pivot = @(0, 8, 0); binding = 'q.item_slot_to_bone_name(c.item_slot)'
-                        cubes = @(@{ origin = @(-8, 0, -8); size = @(16, 16, 16)
+                        cubes = @(@{ origin = @(-8, 0, -8); size = @(16, 16, 16); inflate = 0.5
                                 uv = @{ north = (& $uv 0); east = (& $uv 1); south = (& $uv 1); west = (& $uv 1); up = (& $uv 2); down = (& $uv 3) } }) })
             }) }
     Write-Json "$bout\attachables\$m.json" @{ format_version = '1.10.0'; 'minecraft:attachable' = @{ description = @{
