@@ -37,3 +37,7 @@ Placed machines and slot machines keep the look of their block: a resource pack 
 ## Face Moon
 
 `FaceMoonPack.zip` (Java) and `FaceMoonPack.mcpack` (Bedrock) turn every moon phase into TheCoberto's face, blended into a cratered moon. They aren't set in `server.properties` or Geyser's packs folder: CobertoUtilities (`/facemoon`) sends them on the nights it picks. Built by `moon.ps1` from `sources/sky-face.png`.
+
+## Music Selector sounds
+
+The Music Selector (CobertoUtilities) can play every music track in the game, but tracks without a disc only exist in shuffled pools like `music.game`. The pack gives each one its own sound event, `coberto.music.<id>` (in `sounds.json` for Java and `sound_definitions.json` for Bedrock), pointing at the game's own file, so no music is shipped. The list is `$music` in `build.ps1` and must match `Track.java` in coberto-utilities. Bedrock still uses the old file names for the older C418 tracks (`calm3` is Sweden, `creative4` is Aria Math), mapped in `$bedrockFile`.

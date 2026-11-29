@@ -50,6 +50,81 @@ foreach ($f in 'front', 'side', 'top') {
 }
 foreach ($f in 'front', 'side', 'top', 'bottom') { $textures["block/slot_machine_$f"] = "$slots\blocks\slot_machine_$f.png" }
 
+# Music Selector tracks with no disc (CobertoUtilities Track.java, the same list): each gets its own sound
+# event, coberto.music.<last part of the path>, pointing at the game's own file. No music is shipped.
+$music = @(
+    'music/game/a_familiar_room',
+    'music/game/an_ordinary_day',
+    'music/game/ancestry',
+    'music/game/below_and_above',
+    'music/game/broken_clocks',
+    'music/game/bromeliad',
+    'music/game/clark',
+    'music/game/comforting_memories',
+    'music/game/creative/aria_math',
+    'music/game/creative/biome_fest',
+    'music/game/creative/blind_spots',
+    'music/game/creative/dreiton',
+    'music/game/creative/haunt_muskie',
+    'music/game/creative/taswell',
+    'music/game/crescent_dunes',
+    'music/game/danny',
+    'music/game/deeper',
+    'music/game/dry_hands',
+    'music/game/ebb',
+    'music/game/echo_in_the_wind',
+    'music/game/eld_unknown',
+    'music/game/end/alpha',
+    'music/game/end/boss',
+    'music/game/end/the_end',
+    'music/game/endless',
+    'music/game/featherfall',
+    'music/game/fireflies',
+    'music/game/floating_dream',
+    'music/game/haggstrom',
+    'music/game/home',
+    'music/game/infinite_amethyst',
+    'music/game/key',
+    'music/game/komorebi',
+    'music/game/left_to_bloom',
+    'music/game/lilypad',
+    'music/game/living_mice',
+    'music/game/memories',
+    'music/game/mice_on_venus',
+    'music/game/minecraft',
+    'music/game/nether/ballad_of_the_cats',
+    'music/game/nether/concrete_halls',
+    'music/game/nether/crimson_forest/chrysopoeia',
+    'music/game/nether/dead_voxel',
+    'music/game/nether/nether_wastes/rubedo',
+    'music/game/nether/soulsand_valley/so_below',
+    'music/game/nether/warmth',
+    'music/game/nightly',
+    'music/game/one_more_day',
+    'music/game/os_piano',
+    'music/game/oxygene',
+    'music/game/pokopoko',
+    'music/game/puzzlebox',
+    'music/game/shores',
+    'music/game/stand_tall',
+    'music/game/subwoofer_lullaby',
+    'music/game/swamp/aerie',
+    'music/game/swamp/firebugs',
+    'music/game/swamp/labyrinthine',
+    'music/game/sweden',
+    'music/game/watcher',
+    'music/game/water/axolotl',
+    'music/game/water/dragon_fish',
+    'music/game/water/shuniji',
+    'music/game/wending',
+    'music/game/wet_hands',
+    'music/game/yakusoku',
+    'music/menu/beginning_2',
+    'music/menu/floating_trees',
+    'music/menu/moog_city_2',
+    'music/menu/mutation'
+)
+
 # ---------- Helpers ----------
 function Write-Json($path, $value) {
     New-Item -ItemType Directory -Force (Split-Path $path) | Out-Null
@@ -161,6 +236,11 @@ $bootsVanilla = @{
 }
 Write-Json "$items\leather_boots.json" (Dispatch $bootsVanilla @(, @(4331, (Model 'item/candy_booties'))))
 
+# Music Selector sounds (minecraft namespace, so Geyser passes the same name to Bedrock).
+$sounds = [ordered]@{}
+foreach ($p in $music) { $sounds["coberto.music.$(($p -split '/')[-1])"] = @{ sounds = @(@{ name = "minecraft:$p"; stream = $true }) } }
+Write-Json "$assets\minecraft\sounds.json" $sounds
+
 # ---------- Face Moon pack (FaceMoonPack.zip) ----------
 # Its own pack: CobertoUtilities sends it to Java players on face nights and removes it at sunrise.
 # See moon.ps1. The moon is drawn additively, so black is see-through.
@@ -181,10 +261,29 @@ if (Test-Path $bout) { Remove-Item $bout -Recurse -Force }
 Write-Json "$bout\manifest.json" @{
     format_version = 2
     header         = @{ name = "Coberto's Server Pack"; description = 'Drinks for Geyser players'; uuid = '8f4c2a6e-3b1d-4e7a-9c55-2d6b1f0a7e31'
-        version = @(1, 3, 0); min_engine_version = @(1, 21, 0) }
-    modules        = @(@{ type = 'resources'; uuid = 'c7a19e52-6f0b-4d38-8e21-5b9d3c4f6a08'; version = @(1, 3, 0) })
+        version = @(1, 4, 0); min_engine_version = @(1, 21, 0) }
+    modules        = @(@{ type = 'resources'; uuid = 'c7a19e52-6f0b-4d38-8e21-5b9d3c4f6a08'; version = @(1, 4, 0) })
 }
 $tex = [ordered]@{}
+# Music Selector sounds for Bedrock: Geyser sends coberto.music.<id>; Bedrock plays its own copy of the file.
+$bsounds = [ordered]@{}
+# Bedrock still uses the old file names for the older C418 tracks (Java renamed them). Others are assumed to match Java.
+$bedrockFile = @{
+    'music/game/minecraft' = 'music/game/calm1'; 'music/game/clark' = 'music/game/calm2'; 'music/game/sweden' = 'music/game/calm3'
+    'music/game/subwoofer_lullaby' = 'music/game/hal1'; 'music/game/living_mice' = 'music/game/hal2'; 'music/game/haggstrom' = 'music/game/hal3'; 'music/game/danny' = 'music/game/hal4'
+    'music/game/key' = 'music/game/nuance1'; 'music/game/oxygene' = 'music/game/nuance2'
+    'music/game/dry_hands' = 'music/game/piano1'; 'music/game/wet_hands' = 'music/game/piano2'; 'music/game/mice_on_venus' = 'music/game/piano3'
+    'music/game/creative/biome_fest' = 'music/game/creative/creative1'; 'music/game/creative/blind_spots' = 'music/game/creative/creative2'; 'music/game/creative/haunt_muskie' = 'music/game/creative/creative3'
+    'music/game/creative/aria_math' = 'music/game/creative/creative4'; 'music/game/creative/dreiton' = 'music/game/creative/creative5'; 'music/game/creative/taswell' = 'music/game/creative/creative6'
+    'music/menu/mutation' = 'music/menu/menu1'; 'music/menu/moog_city_2' = 'music/menu/menu2'; 'music/menu/beginning_2' = 'music/menu/menu3'; 'music/menu/floating_trees' = 'music/menu/menu4'
+    'music/game/nether/concrete_halls' = 'music/game/nether/nether1'; 'music/game/nether/dead_voxel' = 'music/game/nether/nether2'; 'music/game/nether/warmth' = 'music/game/nether/nether3'; 'music/game/nether/ballad_of_the_cats' = 'music/game/nether/nether4'
+    'music/game/end/the_end' = 'music/game/end/end'; 'music/game/end/alpha' = 'music/game/end/credits'
+}
+foreach ($p in $music) {
+    $file = if ($bedrockFile[$p]) { $bedrockFile[$p] } else { $p }
+    $bsounds["coberto.music.$(($p -split '/')[-1])"] = @{ category = 'record'; sounds = @(@{ name = "sounds/$file"; stream = $true }) }
+}
+Write-Json "$bout\sounds\sound_definitions.json" @{ format_version = '1.14.0'; sound_definitions = $bsounds }
 foreach ($n in @($drinks) + 'mug') {
     Copy-Item -LiteralPath $textures["item/$n"] (New-Item -ItemType Directory -Force "$bout\textures\items").FullName
     $tex["coberto.$n"] = @{ textures = "textures/items/$n" }
