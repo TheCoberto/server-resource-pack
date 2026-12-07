@@ -2,8 +2,8 @@
 
 Optional textures for TheCoberto's Paper plugins: Beverages, Skeleton Variants, Mystical Slots and Coberto's Utilities. Players are offered it when they join the server; saying no is fine, the items just keep their vanilla look.
 
-- **Java** (`CobertoServerPack.zip`): drinks, the Mug, the Demolition Bow and Bow of Levitation (with draw animation), Explosive and Levitation Arrows, the Creeper Bomb, Candy Booties, the Soda Vending Machine, Beverage Fountain and Slot Machine items, and the Holiday Crate. For Minecraft 1.21.4 and newer (made on 26.3).
-- **Bedrock through Geyser** (`CobertoServerPack.mcpack` + `coberto_items.json`): drinks, the Mug, and 3D models for the Soda Vending Machine, Beverage Fountain, Slot Machine and Holiday Crate (pack 1.6.0).
+- **Java** (`CobertoServerPack.zip`): drinks, the Mug, the Demolition Bow and Bow of Levitation (with draw animation), Explosive and Levitation Arrows, the Creeper Bomb, Candy Booties, the Soda Vending Machine, Beverage Fountain and Slot Machine items, and the loot crates (Crate, Spooky Crate, Holiday Crate). For Minecraft 1.21.4 and newer (made on 26.3).
+- **Bedrock through Geyser** (`CobertoServerPack.mcpack` + `coberto_items.json`): drinks, the Mug, and 3D models for the Soda Vending Machine, Beverage Fountain, Slot Machine and the three loot crates (pack 1.7.0).
 
 Download the files from [Releases](../../releases).
 
@@ -23,8 +23,10 @@ Each plugin gives its items a custom model data number. The pack picks a texture
 | 4331 | Candy Booties | Leather Boots |
 | 4401 | Slot Machine | Red Glazed Terracotta |
 | 4501 | Holiday Crate (Coberto's Utilities) | Red Concrete |
+| 4502 | Crate (Coberto's Utilities) | Barrel |
+| 4503 | Spooky Crate (Coberto's Utilities) | Carved Pumpkin |
 
-Placed machines, slot machines and Holiday Crates keep their block, and the plugins put an item display over it showing the machine model (a resource pack can't change one placed block without changing every block of that type). Geyser can't show item displays by itself, so the server also runs the [GeyserDisplayEntity](https://github.com/GeyserExtensionists/GeyserDisplayEntity) extension (1.0.15, with its `GeyserDisplayEntityPack.mcpack` in Geyser's packs). Bedrock players then see the machine cube from the Bedrock pack (an attachable per machine). Trade-off: on Bedrock the three machine items are custom items, so Bedrock players can't place them; staff place machines. The Holiday Crate's numbered item only ever sits inside its display, so the crate itself is placed as plain red concrete by anyone.
+Placed machines, slot machines and loot crates keep their block, and the plugins put an item display over it showing the machine model (a resource pack can't change one placed block without changing every block of that type). Geyser can't show item displays by itself, so the server also runs the [GeyserDisplayEntity](https://github.com/GeyserExtensionists/GeyserDisplayEntity) extension (1.0.15, with its `GeyserDisplayEntityPack.mcpack` in Geyser's packs). Bedrock players then see the machine cube from the Bedrock pack (an attachable per machine). Trade-off: on Bedrock the three machine items are custom items, so Bedrock players can't place them; staff place machines. A crate's numbered item only ever sits inside its display, so the crate itself is placed as its plain block by anyone.
 
 ## Server setup
 
