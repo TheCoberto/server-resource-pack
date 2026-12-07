@@ -50,7 +50,13 @@ foreach ($f in 'front', 'side', 'top') {
     $textures["block/beverage_fountain_$f"] = "$bev\blocks\beverage_fountain_$f.png"
 }
 foreach ($f in 'front', 'side', 'top', 'bottom') { $textures["block/slot_machine_$f"] = "$slots\blocks\slot_machine_$f.png" }
-foreach ($f in 'side', 'top') { $textures["block/holiday_crate_$f"] = "$util\blocks\holiday_crate_$f.png" }
+# Loot crates (CobertoUtilities): model number and the block each one is placed as.
+$crates = [ordered]@{
+    holiday_crate = @{ cmd = 4501; base = 'red_concrete'; label = 'Holiday Crate' }
+    crate         = @{ cmd = 4502; base = 'barrel'; label = 'Crate' }
+    spooky_crate  = @{ cmd = 4503; base = 'carved_pumpkin'; label = 'Spooky Crate' }
+}
+foreach ($c in $crates.Keys) { foreach ($f in 'side', 'top') { $textures["block/${c}_$f"] = "$util\blocks\${c}_$f.png" } }
 
 # Music Selector tracks with no disc (CobertoUtilities Track.java, the same list): each gets its own sound
 # event, coberto.music.<last part of the path>, pointing at the game's own file. No music is shipped.
@@ -199,9 +205,11 @@ foreach ($m in 'vending_machine', 'beverage_fountain') {
 Write-Json "$assets\coberto\models\item\slot_machine.json" @{ parent = 'minecraft:block/orientable_with_bottom'
     textures = @{ front = 'coberto:block/slot_machine_front'; side = 'coberto:block/slot_machine_side'
         top = 'coberto:block/slot_machine_top'; bottom = 'coberto:block/slot_machine_bottom' } }
-# The Holiday Crate (CobertoUtilities): a present, the same on all four sides.
-Write-Json "$assets\coberto\models\item\holiday_crate.json" @{ parent = 'minecraft:block/cube_column'
-    textures = @{ end = 'coberto:block/holiday_crate_top'; side = 'coberto:block/holiday_crate_side' } }
+# The loot crates: the same on all four sides.
+foreach ($c in $crates.Keys) {
+    Write-Json "$assets\coberto\models\item\$c.json" @{ parent = 'minecraft:block/cube_column'
+        textures = @{ end = "coberto:block/${c}_top"; side = "coberto:block/${c}_side" } }
+}
 
 # Item definitions: the vanilla definition (copied from the 26.3 client) as the fallback.
 $items = "$assets\minecraft\items"
@@ -212,7 +220,10 @@ Write-Json "$items\bowl.json" (Dispatch (@{ type = 'minecraft:model'; model = 'm
 Write-Json "$items\iron_block.json" (Dispatch (@{ type = 'minecraft:model'; model = 'minecraft:block/iron_block' }) @(, @(4202, (Model 'item/vending_machine'))))
 Write-Json "$items\quartz_pillar.json" (Dispatch (@{ type = 'minecraft:model'; model = 'minecraft:block/quartz_pillar' }) @(, @(4203, (Model 'item/beverage_fountain'))))
 Write-Json "$items\red_glazed_terracotta.json" (Dispatch (@{ type = 'minecraft:model'; model = 'minecraft:block/red_glazed_terracotta' }) @(, @(4401, (Model 'item/slot_machine'))))
-Write-Json "$items\red_concrete.json" (Dispatch (@{ type = 'minecraft:model'; model = 'minecraft:block/red_concrete' }) @(, @(4501, (Model 'item/holiday_crate'))))
+foreach ($c in $crates.Keys) {
+    $info = $crates[$c]
+    Write-Json "$items\$($info.base).json" (Dispatch (@{ type = 'minecraft:model'; model = "minecraft:block/$($info.base)" }) @(, @($info.cmd, (Model "item/$c"))))
+}
 Write-Json "$items\arrow.json" (Dispatch (@{ type = 'minecraft:model'; model = 'minecraft:item/arrow' }) @(@(4311, (Model 'item/explosive_arrow')), @(4312, (Model 'item/levitation_arrow'))))
 Write-Json "$items\snowball.json" (Dispatch (@{ type = 'minecraft:model'; model = 'minecraft:item/snowball' }) @(, @(4321, (Model 'item/creeper_bomb'))))
 
@@ -259,7 +270,7 @@ Save-Moon "$fout\assets\minecraft\textures\environment" Grid                    
 
 
 # ---------- Bedrock pack for Geyser ----------
-# Drinks and the Mug, plus the three machines and the Holiday Crate (CobertoUtilities; its item with
+# Drinks and the Mug, plus the three machines and the loot crates (CobertoUtilities; a crate item with
 # the model number is only ever inside the display, so players still place the plain block). Bows, arrows, the bomb and booties stay vanilla-looking
 # for Bedrock players, because Bedrock custom items can't shoot, be used as ammo or be worn the way the
 # Java items do. The machines (Soda Vending Machine, Beverage Fountain, Slot Machine) are mapped so the
@@ -270,8 +281,8 @@ if (Test-Path $bout) { Remove-Item $bout -Recurse -Force }
 Write-Json "$bout\manifest.json" @{
     format_version = 2
     header         = @{ name = "Coberto's Server Pack"; description = 'Drinks for Geyser players'; uuid = '8f4c2a6e-3b1d-4e7a-9c55-2d6b1f0a7e31'
-        version = @(1, 6, 0); min_engine_version = @(1, 21, 0) }
-    modules        = @(@{ type = 'resources'; uuid = 'c7a19e52-6f0b-4d38-8e21-5b9d3c4f6a08'; version = @(1, 6, 0) })
+        version = @(1, 7, 0); min_engine_version = @(1, 21, 0) }
+    modules        = @(@{ type = 'resources'; uuid = 'c7a19e52-6f0b-4d38-8e21-5b9d3c4f6a08'; version = @(1, 7, 0) })
 }
 $tex = [ordered]@{}
 # Music Selector sounds for Bedrock: Geyser sends coberto.music.<id>; Bedrock plays its own copy of the file.
@@ -306,7 +317,9 @@ $machines = [ordered]@{
     vending_machine   = @{ cmd = 4202; base = 'minecraft:iron_block'; label = 'Soda Vending Machine'; bottom = 'top' }
     beverage_fountain = @{ cmd = 4203; base = 'minecraft:quartz_pillar'; label = 'Beverage Fountain'; bottom = 'top' }
     slot_machine      = @{ cmd = 4401; base = 'minecraft:red_glazed_terracotta'; label = 'Slot Machine'; bottom = 'bottom' }
-    holiday_crate     = @{ cmd = 4501; base = 'minecraft:red_concrete'; label = 'Holiday Crate'; front = 'side'; bottom = 'top' }
+}
+foreach ($c in $crates.Keys) {
+    $machines[$c] = @{ cmd = $crates[$c].cmd; base = "minecraft:$($crates[$c].base)"; label = $crates[$c].label; front = 'side'; bottom = 'top' }
 }
 $machineDefs = @{}
 foreach ($m in $machines.Keys) {
